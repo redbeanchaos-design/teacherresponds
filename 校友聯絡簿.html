@@ -64,7 +64,9 @@ summary{cursor:pointer;font-weight:700}
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTl4OLfuG03x3GvGyGjMqIahaeN1XjdtLgiZxV_WDIbEasKXP114sYo9rx44BgzNe9j8JQcuFCOvjs/pub?output=csv";        // 貼上試算表「發布到網路」的 CSV 網址；空白就用內建評語
 const ONE_PER_DAY = false;    // 一天只能交一次；測試時改成 false
 const RARE_EVERY = 7;        // 每集滿幾個章出現稀有章
-const STAMPS = ["好\n寶寶","甲上","很\n乖","有\n進步","老師\n看到了"];
+const STAMPS = ["好\n寶寶","甲上","很\n乖","有\n進步"];
+/* 每個章對應的圖檔；稀有章要用圖就加 "模範\n大人":"檔名.png" */
+const IMAGES = {"好\n寶寶":"unnamed.png","甲上":"unnamed (1).png","很\n乖":"unnamed (2).png","有\n進步":"unnamed (3).png"};
 const RARE = "模範\n大人";
 const LIMIT = 20;
 /* ========================= */
@@ -115,7 +117,14 @@ function match(input){
   return pick(fresh.length?fresh:best.texts);
 }
 function stampEl(label, rare){
-  const d=document.createElement("div"); d.className="stamp"+(rare?" rare":""); d.textContent=label; return d;
+  const d=document.createElement("div"); d.className="stamp"+(rare?" rare":""); d.textContent=label;
+  const file = IMAGES[label];
+  if(file){
+    const img = new Image();
+    img.onload = () => { d.textContent=""; d.style.border="0"; d.style.borderRadius="0"; d.style.background='url("'+file+'") center/contain no-repeat' };
+    img.src = file;
+  }
+  return d;
 }
 function show(entry, animate){
   $("reply").style.display="block";
@@ -165,3 +174,4 @@ const t=refresh(); if(t && ONE_PER_DAY) show(t,false);
 </script>
 </body>
 </html>
+
