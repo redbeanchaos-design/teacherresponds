@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title校園角落生物校友聯絡簿</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#f3ecdd;color:#333;font-family:system-ui,"PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:420px;margin:auto}
+.book{background:#fffdf6;border:2px solid #3f6b4f;border-radius:12px;padding:16px}
+h1{font-size:22px;margin:0 0 2px;color:#3f6b4f}
+.sub{font-size:14px;color:#777}
+label{display:block;margin:14px 0 6px;font-weight:700}
+textarea{width:100%;height:76px;font:inherit;font-size:18px;padding:10px;border:1px solid #bbb;border-radius:8px;resize:none}
+#count{text-align:right;font-size:13px;color:#777}
+#count.over{color:#c0392b;font-weight:700}
+button{font:inherit;cursor:pointer}
+#send{width:100%;padding:12px;font-size:18px;background:#3f6b4f;color:#fff;border:0;border-radius:8px}
+#send:disabled{background:#aaa}
+#msg{font-size:14px;color:#c0392b;min-height:20px;margin-top:6px}
+#reply{display:none;margin-top:8px;border-top:2px dashed #c9bfa5;padding-top:12px;min-height:150px}
+#text{font-size:20px;color:#c0392b;line-height:1.6;white-space:pre-line}
+#stampbox{display:flex;justify-content:flex-end;height:104px}
+.stamp{width:96px;height:96px;border:4px double #d0342c;border-radius:50%;color:#d0342c;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:20px;line-height:1.25;white-space:pre-line;transform:rotate(-12deg);background-size:contain}
+.stamp.rare{color:#b8860b;border-color:#b8860b}
+.pop{animation:pop .35s ease-in}
+@keyframes pop{from{transform:scale(2.4) rotate(-30deg);opacity:0}}
+details{margin-top:12px;font-size:14px;line-height:1.6}
+summary{cursor:pointer;font-weight:700}
+#album{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#album .stamp{width:54px;height:54px;font-size:12px;border-width:3px}
+#clear{margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<div class="book">
+  <h1>📒 校園角落生物校友聯絡簿</h1>
+  <div class="sub" id="today"></div>
+  <label for="input">給老師的一句話</label>
+  <textarea id="input" placeholder="20 個字以內"></textarea>
+  <div id="count">0 / 20</div>
+  <button id="send" type="button">交給老師</button>
+  <div id="msg" role="status"></div>
+  <div id="reply" aria-live="polite">
+    <b>老師的話：</b>
+    <div id="text"></div>
+    <div id="stampbox"></div>
+  </div>
+</div>
+<details><summary>我的集章簿（<span id="n">0</span>）</summary>
+  <div id="album"></div>
+  <button id="clear" type="button">清除我的紀錄</button>
+</details>
+<details><summary>聯絡簿的祕密，老師不外傳</summary>
+  <p>你寫的內容、評語和集到的章，只存在你這支手機的瀏覽器裡，老師不會收集、上傳或查看。</p>
+  <p>清除瀏覽資料、使用無痕模式或換手機，紀錄和章可能會消失，老師也救不回來。</p>
+  <p>本頁面架設於 Google 協作平台，評語表由 Google 試算表提供。Google 可能依其隱私權政策蒐集瀏覽資訊（如 IP、裝置類型），這部分不由老師控制><。</p>
+</details>
+</main>
+<script>
+/* ====== 可以改的設定 ====== */
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTl4OLfuG03x3GvGyGjMqIahaeN1XjdtLgiZxV_WDIbEasKXP114sYo9rx44BgzNe9j8JQcuFCOvjs/pub?output=csv";        // 貼上試算表「發布到網路」的 CSV 網址；空白就用內建評語
+const ONE_PER_DAY = true;    // 一天只能交一次；測試時改成 false
+const RARE_EVERY = 7;        // 每集滿幾個章出現稀有章
+const STAMPS = ["好\n寶寶","甲上","很\n乖","有\n進步","老師\n看到了"];
+const RARE = "模範\n大人";
+const LIMIT = 20;
+/* ========================= */
+
+let rows = [["工作", "加班 老闆 主管 開會 上班 工作 同事 客戶 報告 下班 薪水 請假", "已登記你的辛勞。下次請準時放學。"], ["工作", "", "開會全程清醒，實屬難得。"], ["工作", "", "表情管理甲上，內心戲不扣分。"], ["工作", "", "工作是做不完的，老師的作業也是。"], ["工作", "", "老闆的部分，老師不便置評。"], ["工作", "", "今天有把自己帶回家，很好。"], ["工作", "", "希望你只是薪苦，心不苦。"], ["工作", "", "回覆訊息的速度，下班後可以放慢。"], ["工作", "", "辛苦了。准予下課十分鐘。"], ["工作", "", "能忍到現在，老師記嘉獎一次。"], ["吃飯", "早餐 午餐 晚餐 宵夜 飲料 咖啡 珍奶 雞排 火鍋 便當 吃 喝", "有按時吃飯，老師放心。"], ["吃飯", "", "宵夜的部分，老師當作沒看到。"], ["吃飯", "", "飲料很好喝吧。白開水也要記得。"], ["吃飯", "", "營養午餐以外的心得，也歡迎分享。"], ["吃飯", "", "吃飽是正事，已列入今日功課。"], ["吃飯", "", "老師也想吃。但老師要保持威嚴。"], ["吃飯", "", "有把青菜吃掉的話，再加一分。"], ["吃飯", "", "美食心得簡潔有力，下次附照片更好。"], ["吃飯", "", "好好吃飯的人，值得一個章。"], ["吃飯", "", "熱量計算不在本次考試範圍。"], ["睡覺", "睡 失眠 熬夜 好睏 很睏 賴床 起床 做夢 夢到 午覺", "躺平姿勢標準，請保持。"], ["睡覺", "", "熬夜不列入加分項目。早點睡。"], ["睡覺", "", "能爬起來就是全勤。"], ["睡覺", "", "睡不著沒關係，閉目養神也算數。"], ["睡覺", "", "午睡是正當行為，老師准了。"], ["睡覺", "", "夢的內容不必繳交。"], ["睡覺", "", "手機先放下，它明天還在。"], ["睡覺", "", "賴床五分鐘，屬合理範圍。"], ["睡覺", "", "今晚的功課：關燈。"], ["睡覺", "", "睏是身體在舉手，請點它回答。"], ["寂寞", "寂寞 孤單 一個人 沒人 想念 好想 想你 無聊 沒朋友 安靜", "老師有看到你喔。"], ["寂寞", "", "一個人吃飯，也可以吃得很隆重。"], ["寂寞", "", "今天的你已簽到，老師收到了。"], ["寂寞", "", "安靜的一天，也算一天。"], ["寂寞", "", "想念是很認真的事，老師不催你。"], ["寂寞", "", "可以傳訊息給一位老同學試試。"], ["寂寞", "", "有寫聯絡簿，代表你還想說話。很好。"], ["寂寞", "", "座位旁邊沒人，老師走過來看看你。"], ["寂寞", "", "無聊是自由時間的別名。"], ["寂寞", "", "明天也歡迎來交，老師在。"], ["心情差", "難過 傷心 想哭 哭 煩 生氣 氣死 累 壓力 焦慮 委屈 崩潰 討厭 倒楣", "今天辛苦了。功課可以少寫一點。"], ["心情差", "", "哭不扣分。"], ["心情差", "", "生氣有理，摔東西無理。"], ["心情差", "", "煩惱先放抽屜，明天再檢查。"], ["心情差", "", "累了就休息，不用舉手。"], ["心情差", "", "委屈的部分，老師聽到了。"], ["心情差", "", "先喝口水，其他的等一下再說。"], ["心情差", "", "心情不及格沒關係，可以補考。"], ["心情差", "", "撐著很不容易，老師知道。"], ["心情差", "", "需要找人說說時，不要只找老師。"], ["開心", "開心 快樂 高興 幸運 中獎 放假 太棒 喜歡 爽 成功 完成 做到", "好消息已收到，全班鼓掌。"], ["開心", "", "表現優異，准予得意一天。"], ["開心", "", "開心要記下來，以後複習用。"], ["開心", "", "老師嘴角有動一下。"], ["開心", "", "很好，請繼續保持這個嘴臉。"], ["開心", "", "完成了就是完成了，甲上。"], ["開心", "", "幸運屬實，老師不追究來源。"], ["開心", "", "這則建議貼在教室布告欄。"], ["開心", "", "放假快樂。沒有回家作業。"], ["開心", "", "值得慶祝，可以加一顆滷蛋。"], ["家庭", "媽 爸 小孩 孩子 老公 老婆 家人 家事 洗碗 洗衣 打掃 婆婆", "家事是做不完的科目，辛苦了。"], ["家庭", "", "碗有洗很好，沒洗明天洗。"], ["家庭", "", "照顧別人之餘，也要照顧自己。"], ["家庭", "", "忍住沒回嘴，老師記嘉獎。"], ["家庭", "", "家長簽名欄今天不用簽。"], ["家庭", "", "你也是別人家的寶貝，請愛惜。"], ["家庭", "", "打掃區域很大，分工不是犯規。"], ["家庭", "", "有替自己留時間嗎？請補交。"], ["家庭", "", "家庭作業果然最難。"], ["家庭", "", "今天的耐心用量偏高，請早點充電。"], ["耍廢", "耍廢 廢 躺 追劇 滑手機 發呆 放空 偷懶 摸魚 打電動 遊戲 沒做", "躺得很端正，值得鼓勵。"], ["耍廢", "", "經查，你的發呆十分專心。"], ["耍廢", "", "准你發呆，呆會兒再努力。"], ["耍廢", "", "摸魚有度，年年有餘。"], ["耍廢", "", "追劇進度超前，其他科目請跟上。"], ["耍廢", "", "今天沒做的事，明天依然歡迎你。"], ["耍廢", "", "休息不是缺席。"], ["耍廢", "", "放空屬於自然科觀察活動。"], ["耍廢", "", "再看一集的承諾，老師不予採信。"], ["耍廢", "", "什麼都沒做，也平安度過了。"], ["健康運動", "運動 跑步 走路 健身 瑜珈 游泳 減肥 體重 感冒 生病 看醫生 頭痛", "有動有加分。"], ["健康運動", "", "走去冰箱也是走，但分數不高。"], ["健康運動", "", "體育股長對你刮目相看。"], ["健康運動", "", "身體不舒服請看醫生，老師只會蓋章。"], ["健康運動", "", "流汗很好，記得喝水。"], ["健康運動", "", "拉筋不要逞強。"], ["健康運動", "", "體重不列入成績單。"], ["健康運動", "", "生病就好好請假，不必硬撐。"], ["健康運動", "", "有出門曬太陽，自然科加分。"], ["健康運動", "", "今天的身體，辛苦它了。"], ["其他", "", "老師讀了兩遍，決定給你蓋章。"], ["其他", "", "內容深奧，老師回去查一下。"], ["其他", "", "已閱。字數控制得宜。"], ["其他", "", "老師不太懂，但支持你。"], ["其他", "", "此事列入校務會議討論。"], ["其他", "", "寫得很好，下次可以更好。"], ["其他", "", "收到。請回座位。"], ["其他", "", "本題沒有標準答案，給分。"], ["其他", "", "老師推了推眼鏡，表示肯定。"], ["其他", "", "有交就是好寶寶。"]];
+/* 安全類別固定寫在這裡，不受試算表影響 */
+const URGENT = ["想死","不想活","活不下去","自殺","輕生","自殘","自傷","傷害自己","結束生命","了結","想消失","想要消失","不想醒","活著好累","活著沒意思","活著沒意義","割腕","跳樓","燒炭"];
+const URGENT_TEXT = "老師看到了，這句話老師很在意。\n你不用一個人撐。現在就打 1925（安心專線，24 小時），或找一位信任的人陪你。\n如果有立即危險，請打 119。";
+
+const $ = id => document.getElementById(id);
+const KEY = "adultContactBook";
+let memory = [], canSave = true;
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || memory }catch(e){ canSave=false; return memory } }
+function save(list){ memory=list; try{ localStorage.setItem(KEY, JSON.stringify(list)) }catch(e){ canSave=false } }
+const dayKey = () => new Date().toLocaleDateString("zh-TW");
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+function parseCSV(s){
+  const out=[]; let row=[], cell="", q=false;
+  s = s.replace(/^﻿/,"");
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(q){ if(ch=='"'){ if(s[i+1]=='"'){cell+='"';i++} else q=false } else cell+=ch }
+    else if(ch=='"') q=true;
+    else if(ch==','){ row.push(cell); cell="" }
+    else if(ch=='\n'){ row.push(cell); out.push(row); row=[]; cell="" }
+    else if(ch!='\r') cell+=ch;
+  }
+  if(cell||row.length){ row.push(cell); out.push(row) }
+  return out;
+}
+const ready = SHEET_URL ? fetch(SHEET_URL).then(r=>{ if(!r.ok) throw 0; return r.text() }).then(t=>{
+  const data = parseCSV(t).slice(1).map(r=>[(r[0]||"").trim(),(r[1]||"").trim(),(r[2]||"").trim()]).filter(r=>r[0]&&r[2]);
+  if(data.length) rows = data;
+}).catch(()=>{}) : Promise.resolve();
+
+function match(input){
+  const s = input.toLowerCase(), cats = {};
+  rows.forEach(([c,k,t])=>{ cats[c] = cats[c]||{kw:new Set(),texts:[]}; k.split(/[\s,，、]+/).filter(Boolean).forEach(w=>cats[c].kw.add(w.toLowerCase())); cats[c].texts.push(t) });
+  let best=null, score=0;
+  for(const c in cats){
+    let n=0; cats[c].kw.forEach(w=>{ if(s.includes(w)) n+=w.length+1 });
+    if(n>score){ score=n; best=cats[c] }
+  }
+  best = best || cats["其他"] || {texts:rows.map(r=>r[2])};
+  const used = load().slice(-8).map(e=>e.reply);
+  const fresh = best.texts.filter(t=>!used.includes(t));
+  return pick(fresh.length?fresh:best.texts);
+}
+function stampEl(label, rare){
+  const d=document.createElement("div"); d.className="stamp"+(rare?" rare":""); d.textContent=label; return d;
+}
+function show(entry, animate){
+  $("reply").style.display="block";
+  $("text").textContent=entry.reply;
+  $("stampbox").replaceChildren();
+  if(entry.stamp){ const e=stampEl(entry.stamp, entry.rare); if(animate) e.classList.add("pop"); $("stampbox").append(e) }
+}
+function refresh(){
+  const list=load();
+  $("n").textContent=list.length;
+  $("album").replaceChildren(...list.map(e=>{ const s=stampEl(e.stamp,e.rare); s.title=e.date+"："+e.input; return s }));
+  const todays = list.find(e=>e.date===dayKey());
+  const done = ONE_PER_DAY && !!todays;
+  $("send").disabled = done;
+  $("send").textContent = done ? "今天交過了，明天見" : "交給老師";
+  return todays;
+}
+const len = () => [...$("input").value.trim()].length;
+$("input").addEventListener("input",()=>{ $("count").textContent=len()+" / "+LIMIT; $("count").className=len()>LIMIT?"over":""; $("msg").textContent="" });
+$("send").addEventListener("click", async ()=>{
+  const input=$("input").value.trim();
+  const compact=input.replace(/\s/g,"");
+  if(!input){ $("msg").textContent="老師還沒看到字喔。"; return }
+  /* 安全判斷最優先：不受字數和每日限制，不蓋章、不存檔 */
+  if(URGENT.some(w=>compact.includes(w))){ show({reply:URGENT_TEXT}); $("msg").textContent=""; return }
+  if(len()>LIMIT){ $("msg").textContent="超過 20 個字了，請精簡。"; return }
+  $("send").disabled=true; $("send").textContent="老師批改中…";
+  $("reply").style.display="none";
+  await Promise.all([ready, new Promise(r=>setTimeout(r,900))]);
+  const list=load();
+  const rare=(list.length+1)%RARE_EVERY===0;
+  const entry={date:dayKey(), input, reply:match(input), stamp: rare?RARE:pick(STAMPS), rare};
+  save([...list, entry]);
+  show(entry,true); refresh();
+  if(!canSave) $("msg").textContent="這個瀏覽器目前無法保存紀錄，關掉頁面後章會消失。";
+});
+/* 按鈕自己的兩段式確認，嵌入框架裡的彈窗常被擋 */
+let armed=false;
+$("clear").addEventListener("click",()=>{
+  if(!armed){ armed=true; $("clear").textContent="再按一次，章會全部消失"; return }
+  armed=false; $("clear").textContent="清除我的紀錄";
+  memory=[]; try{ localStorage.removeItem(KEY) }catch(e){}
+  $("reply").style.display="none"; refresh();
+});
+$("today").textContent=new Date().toLocaleDateString("zh-TW",{month:"numeric",day:"numeric",weekday:"short"});
+const t=refresh(); if(t && ONE_PER_DAY) show(t,false);
+</script>
+</body>
+</html>
