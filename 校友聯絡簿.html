@@ -21,8 +21,8 @@ button{font:inherit;cursor:pointer}
 #msg{font-size:14px;color:#c0392b;min-height:20px;margin-top:6px}
 #reply{display:none;margin-top:8px;border-top:2px dashed #c9bfa5;padding-top:12px;min-height:150px}
 #text{font-size:20px;color:#c0392b;line-height:1.6;white-space:pre-line}
-#stampbox{display:flex;justify-content:flex-end;height:104px}
-.stamp{width:96px;height:96px;border:4px double #d0342c;border-radius:50%;color:#d0342c;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:20px;line-height:1.25;white-space:pre-line;transform:rotate(-12deg);background-size:contain}
+#stampbox{display:flex;justify-content:flex-end;height:130px}
+.stamp{width:120px;height:120px;border:4px double #d0342c;border-radius:50%;color:#d0342c;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:20px;line-height:1.25;white-space:pre-line;transform:rotate(-12deg);background-size:contain}
 .stamp.rare{color:#b8860b;border-color:#b8860b}
 .pop{animation:pop .35s ease-in}
 @keyframes pop{from{transform:scale(2.4) rotate(-30deg);opacity:0}}
@@ -64,10 +64,10 @@ summary{cursor:pointer;font-weight:700}
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTl4OLfuG03x3GvGyGjMqIahaeN1XjdtLgiZxV_WDIbEasKXP114sYo9rx44BgzNe9j8JQcuFCOvjs/pub?output=csv";        // 貼上試算表「發布到網路」的 CSV 網址；空白就用內建評語
 const ONE_PER_DAY = false;    // 一天只能交一次；測試時改成 false
 const RARE_EVERY = 7;        // 每集滿幾個章出現稀有章
-const STAMPS = ["好\n寶寶","甲上","很\n乖","有\n進步"];
-/* 每個章對應的圖檔；稀有章要用圖就加 "模範\n大人":"檔名.png" */
-const IMAGES = {"unnamed (6).png":"unnamed.png","unnamed (4).png":"unnamed (1).png":"unnamed (8).png":"unnamed (2).png":"unnamed (5).png":"unnamed (3).png":"unnamed (9).png"};
-const RARE = "unnamed (7).png";
+/* 普通章：直接填圖檔名（要跟 GitHub 上的檔名一模一樣，包含空格和括號） */
+const STAMPS = ["unnamed.png","unnamed (1).png","unnamed (2).png","unnamed (3).png","unnamed(4).png","unnamed(5).png","unnamed(6).png","unnamed(8).png","unnamed(9).png"];
+/* 稀有章 */
+const RARE = "unnamed(7).png";
 const LIMIT = 20;
 /* ========================= */
 
@@ -118,11 +118,13 @@ function match(input){
 }
 function stampEl(label, rare){
   const d=document.createElement("div"); d.className="stamp"+(rare?" rare":""); d.textContent=label;
-  const file = IMAGES[label];
-  if(file){
+  if(/\.png$/i.test(label)){
+    const url = encodeURI(label);
     const img = new Image();
-    img.onload = () => { d.textContent=""; d.style.border="0"; d.style.borderRadius="0"; d.style.background='url("'+file+'") center/contain no-repeat' };
-    img.src = file;
+    d.textContent="";
+    img.onload = () => { d.style.border="0"; d.style.borderRadius="0"; d.style.background='url("'+url+'") center/contain no-repeat' };
+    img.onerror = () => { d.textContent="好\n寶寶" };
+    img.src = url;
   }
   return d;
 }
